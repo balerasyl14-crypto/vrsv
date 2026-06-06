@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>NovelVault</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<style>
+:root{
+  --c0:#08080f;--c1:#0e0e1a;--c2:#141420;--c3:#1c1c2e;--c4:#242438;
+  --b:rgba(255,255,255,0.07);--b2:rgba(255,255,255,0.14);
+  --p:#8b76ff;--p2:#6f5ce8;--p3:rgba(139,118,255,0.15);
+  --g:#34d399;--r:#f87171;--y:#fbbf24;
+  --t1:#f0eeff;--t2:#a09cc0;--t3:#5c5880;
+  --rd:12px;--rd2:18px;
+  --ff:'Segoe UI',system-ui,sans-serif;
+}
+[data-theme=light]{
+  --c0:#f4f2ff;--c1:#eceaff;--c2:#e2e0f8;--c3:#d8d5f5;--c4:#cdc9f0;
+  --b:rgba(0,0,0,0.07);--b2:rgba(0,0,0,0.14);
+  --t1:#1a1630;--t2:#4a4570;--t3:#9490b8;
+}
+[data-theme=sepia]{
+  --c0:#110e09;--c1:#181208;--c2:#20170b;--c3:#281e0f;--c4:#332513;
+  --b:rgba(255,200,100,0.08);--b2:rgba(255,200,100,0.16);
+  --p:#d4a855;--p2:#b88a35;--p3:rgba(212,168,85,0.15);
+  --t1:#f5e6c8;--t2:#c0a060;--t3:#7a6040;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--c0);color:var(--t1);font-family:var(--ff);font-size:14px;overflow:hidden}
+body{overflow-y:auto;-webkit-overflow-scrolling:touch}
+::-webkit-scrollbar{width:3px}::-webkit-scrollbar-thumb{background:var(--b2);border-radius:2px}
+.scr{display:none;flex-direction:column;min-height:100dvh}.scr.on{display:flex}
+
+/* TOPBAR */
+.topbar{position:sticky;top:0;z-index:200;background:var(--c1);border-bottom:1px solid var(--b);padding:11px 14px;display:flex;align-items:center;gap:9px;backdrop-filter:blur(12px)}
+.tb-title{font-size:16px;font-weight:700;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb-btn{width:34px;height:34px;border-radius:9px;background:var(--c3);border:1px solid var(--b);color:var(--t1);cursor:pointer;display:grid;place-items:center;font-size:16px;transition:background .15s}
+.tb-btn:hover{background:var(--p);border-color:var(--p)}
+.back-btn{display:flex;align-items:center;gap:5px;padding:6px 11px;border-radius:8px;background:var(--c3);border:1px solid var(--b);color:var(--t2);cursor:pointer;font-size:13px;transition:border-color .15s}
+.back-btn:hover{border-color:var(--p);color:var(--p)}
+
+/* TABS */
+.tabs{display:flex;gap:5px;background:var(--c1);padding:9px 14px;border-bottom:1px solid var(--b);overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex-shrink:0;padding:6px 14px;border-radius:20px;background:transparent;border:1px solid var(--b);color:var(--t2);cursor:pointer;font-size:13px;transition:all .15s}
+.tab.on{background:var(--p);border-color:var(--p);color:#fff;font-weight:600}
+
+/* BOTTOM NAV */
+.bnav{position:fixed;bottom:0;left:0;right:0;background:var(--c1);border-top:1px solid var(--b);display:flex;height:58px;z-index:200}
+.bnav-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--t3);font-size:10px;cursor:pointer;background:transparent;border:none;transition:color .15s}
+.bnav-item .ico{font-size:19px}
+.bnav-item.on{color:var(--p)}
+
+/* CONTENT */
+.cnt{flex:1;padding:14px;overflow-y:auto;padding-bottom:72px}
+
+/* TITLE CARDS */
+.title-card{display:flex;gap:11px;background:var(--c2);border:1px solid var(--b);border-radius:var(--rd2);padding:11px;margin-bottom:9px;cursor:pointer;transition:border-color .15s,transform .12s}
+.title-card:hover{border-color:var(--p);transform:translateY(-1px)}
+.cover{width:70px;height:98px;border-radius:10px;background:var(--c4);display:flex;align-items:center;justify-content:center;font-size:30px;flex-shrink:0;overflow:hidden}
+.cover img{width:100%;height:100%;object-fit:cover;border-radius:10px}
+.ti{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.ti-name{font-size:15px;font-weight:700;color:var(--t1);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ti-desc{font-size:12px;color:var(--t2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ti-meta{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.badge{padding:2px 8px;border-radius:10px;font-size:11px;background:var(--c4);color:var(--t2)}
+.badge-p{background:var(--p3);color:var(--p)}
+.badge-f{background:rgba(52,211,153,.15);color:var(--g)}
+.pbar{height:3px;background:var(--c4);border-radius:2px;margin-top:5px}
+.pfill{height:100%;background:var(--p);border-radius:2px}
+
+/* CHAPTER LIST */
+.ch-row{display:flex;align-items:center;justify-content:space-between;background:var(--c2);border:1px solid var(--b);border-radius:var(--rd);padding:10px 13px;margin-bottom:5px;cursor:pointer;transition:border-color .15s}
+.ch-row:hover{border-color:var(--p)}
+.ch-name{font-size:14px;font-weight:600}
+.ch-sub{font-size:11px;color:var(--t3);margin-top:2px}
+
+/* READER */
+.rd-wrap{flex:1;overflow-y:auto}
+.rd-body{max-width:660px;margin:0 auto;padding:20px 16px 40px;line-height:1.95}
+.rd-body p{margin-bottom:1.15em;color:var(--t1)}
+.rd-body img{max-width:100%;border-radius:var(--rd);display:block;margin:18px auto}
+.rd-body h3{font-size:16px;font-weight:700;margin:18px 0 8px;color:var(--t1)}
+.rd-bar{position:sticky;bottom:0;background:var(--c1);border-top:1px solid var(--b);padding:9px 14px;display:flex;gap:7px;align-items:center}
+.fnt-btn{padding:6px 11px;background:var(--c3);border:1px solid var(--b);border-radius:7px;color:var(--t1);cursor:pointer;font-size:13px;font-weight:700}
+.nav-btn{flex:1;padding:8px;background:var(--c3);border:1px solid var(--b);border-radius:9px;color:var(--t2);cursor:pointer;text-align:center;font-size:12px;transition:all .15s}
+.nav-btn:hover{background:var(--p);color:#fff;border-color:var(--p)}
+
+/* COMMENTS */
+.cmt{background:var(--c3);border-radius:var(--rd);padding:10px 12px;margin-bottom:7px}
+.cmt-u{font-size:12px;font-weight:700;color:var(--p);margin-bottom:3px}
+.cmt-t{font-size:13px;color:var(--t1);line-height:1.6}
+.cmt-d{font-size:10px;color:var(--t3);margin-top:4px}
+.cmt-box{display:flex;gap:7px;margin-top:11px;background:var(--c2);border:1px solid var(--b);border-radius:var(--rd);padding:8px}
+.cmt-inp{flex:1;background:transparent;border:none;color:var(--t1);font-size:13px;font-family:inherit;outline:none;resize:none;min-height:36px}
+.send-btn{padding:7px 13px;background:var(--p);border:none;border-radius:8px;color:#fff;cursor:pointer;font-size:13px;font-weight:600;align-self:flex-end;transition:background .15s}
+.send-btn:hover{background:var(--p2)}
+
+/* FORMS */
+.section{background:var(--c2);border:1px solid var(--b);border-radius:var(--rd2);padding:15px;margin-bottom:11px}
+.sec-t{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--t3);margin-bottom:11px}
+.fg{margin-bottom:11px}
+.flbl{font-size:12px;color:var(--t2);margin-bottom:4px;display:block}
+.finput{width:100%;background:var(--c3);border:1px solid var(--b);border-radius:9px;padding:10px 12px;color:var(--t1);font-size:14px;font-family:inherit;outline:none;transition:border-color .15s}
+.finput:focus{border-color:var(--p)}
+.ftarea{min-height:90px;resize:vertical}
+.fsel{width:100%;background:var(--c3);border:1px solid var(--b);border-radius:9px;padding:10px 12px;color:var(--t1);font-size:14px;outline:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='7'%3E%3Cpath d='M6 7L0 0h12z' fill='%23666'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:32px}
+.fsel:focus{border-color:var(--p)}
+.btn{padding:10px 18px;border-radius:9px;border:none;cursor:pointer;font-size:14px;font-weight:600;transition:all .15s}
+.btn-p{background:var(--p);color:#fff}.btn-p:hover{background:var(--p2)}
+.btn-s{background:var(--c3);color:var(--t2);border:1px solid var(--b)}.btn-s:hover{border-color:var(--p);color:var(--p)}
+.btn-d{background:rgba(248,113,113,.12);color:var(--r);border:1px solid rgba(248,113,113,.25)}.btn-d:hover{background:var(--r);color:#fff;border-color:var(--r)}
+.btn-w{width:100%}
+
+/* ADMIN ROWS */
+.arow{display:flex;align-items:center;gap:9px;background:var(--c3);border-radius:var(--rd);padding:9px 11px;margin-bottom:5px}
+.acov{width:38px;height:53px;border-radius:7px;background:var(--c4);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;overflow:hidden}
+.acov img{width:100%;height:100%;object-fit:cover}
+.ainfo{flex:1;min-width:0}
+.aname{font-size:13px;font-weight:700;color:var(--t1)}
+.ameta{font-size:11px;color:var(--t3);margin-top:2px}
+.abtns{display:flex;gap:5px}
+.ico-btn{width:29px;height:29px;background:var(--c2);border:1px solid var(--b);border-radius:7px;display:grid;place-items:center;cursor:pointer;font-size:14px;transition:all .15s;flex-shrink:0}
+.ico-btn:hover{background:var(--p);border-color:var(--p)}
+.ico-btn.del:hover{background:var(--r);border-color:var(--r)}
+
+/* MODALS */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:500;align-items:flex-end;justify-content:center}
+.overlay.on{display:flex}
+.modal{background:var(--c1);border-radius:20px 20px 0 0;border:1px solid var(--b);width:100%;max-width:640px;max-height:92dvh;overflow-y:auto;padding:20px;animation:sup .25s ease}
+@keyframes sup{from{transform:translateY(100%);opacity:0}to{transform:translateY(0);opacity:1}}
+.mhandle{width:38px;height:4px;background:var(--b2);border-radius:2px;margin:0 auto 15px}
+.mtitle{font-size:17px;font-weight:700;margin-bottom:14px}
+
+/* TOGGLE */
+.tgl-wrap{display:flex;align-items:center;gap:9px}
+.tgl{width:42px;height:24px;background:var(--c4);border-radius:12px;border:1px solid var(--b);cursor:pointer;position:relative;transition:background .2s;flex-shrink:0}
+.tgl.on{background:var(--p);border-color:var(--p)}
+.tgl::after{content:'';width:18px;height:18px;background:#fff;border-radius:50%;position:absolute;top:2px;left:2px;transition:left .2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.tgl.on::after{left:20px}
+
+/* COVER UPLOAD */
+.cov-drop{width:100%;height:110px;background:var(--c3);border:2px dashed var(--b2);border-radius:var(--rd);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;transition:border-color .15s;font-size:12px;color:var(--t2);position:relative;overflow:hidden}
+.cov-drop:hover{border-color:var(--p)}
+.cov-drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.cov-drop img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+
+/* RICH EDITOR */
+.re-toolbar{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px;padding:6px;background:var(--c4);border-radius:8px}
+.retool{padding:5px 10px;background:var(--c3);border:1px solid var(--b);border-radius:6px;color:var(--t2);cursor:pointer;font-size:12px;transition:all .15s;white-space:nowrap}
+.retool:hover{background:var(--p);color:#fff;border-color:var(--p)}
+.rich-ed{
+  width:100%;min-height:300px;background:var(--c3);
+  border:1px solid var(--b);border-radius:9px;
+  padding:12px;color:var(--t1);font-size:14px;
+  font-family:inherit;line-height:1.85;outline:none;
+  transition:border-color .15s;overflow-y:auto;
+  word-break:break-word
+}
+.rich-ed:focus{border-color:var(--p)}
+.rich-ed:empty::before{content:attr(placeholder);color:var(--t3);pointer-events:none}
+.rich-ed img{max-width:100%;border-radius:8px;display:block;margin:10px auto;cursor:pointer}
+.rich-ed img:hover{outline:2px solid var(--p)}
+.ed-hint{font-size:11px;color:var(--t3);margin-top:5px;line-height:1.5}
+
+/* THEME */
+.th-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.th-opt{padding:11px 6px;border-radius:var(--rd);border:2px solid var(--b);cursor:pointer;text-align:center;font-size:12px;color:var(--t1);transition:border-color .15s}
+.th-opt.on{border-color:var(--p)}
+.th-prev{height:28px;border-radius:6px;margin-bottom:5px}
+
+/* MISC */
+.toast{position:fixed;bottom:70px;left:50%;transform:translateX(-50%) translateY(10px);background:var(--c2);border:1px solid var(--b2);border-radius:22px;padding:8px 18px;font-size:13px;color:var(--t1);z-index:9999;opacity:0;transition:all .3s;pointer-events:none;white-space:nowrap;max-width:90vw;text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.spin-wrap{text-align:center;padding:40px 20px;color:var(--t3)}
+.spin{width:30px;height:30px;border:3px solid var(--b);border-top-color:var(--p);border-radius:50%;animation:rot .7s linear infinite;margin:0 auto 10px}
+@keyframes rot{to{transform:rotate(360deg)}}
+.empty{text-align:center;padding:40px 16px;color:var(--t3)}
+.empty-ico{font-size:44px;margin-bottom:10px}
+.empty-h{font-size:15px;font-weight:600;color:var(--t2);margin-bottom:5px}
+.stat-row{display:flex;gap:7px;margin-bottom:14px}
+.scard{flex:1;background:var(--c3);border-radius:var(--rd);padding:9px;text-align:center}
+.snum{font-size:19px;font-weight:700;color:var(--p)}
+.slabel{font-size:10px;color:var(--t3);margin-top:2px}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.tag{padding:2px 9px;background:var(--c4);border-radius:10px;font-size:11px;color:var(--t2)}
+.divider{height:1px;background:var(--b);margin:14px 0}
+.errbanner{background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.25);border-radius:var(--rd);padding:11px;margin-bottom:11px;font-size:13px;color:var(--r)}
+.okbanner{background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.25);border-radius:var(--rd);padding:11px;margin-bottom:11px;font-size:13px;color:var(--g)}
+.pr-ava{width:68px;height:68px;border-radius:50%;background:linear-gradient(135deg,var(--p),#c084fc);margin:0 auto 10px;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;color:#fff;overflow:hidden}
+.pr-ava img{width:100%;height:100%;object-fit:cover}
+.bm-item{background:var(--c2);border:1px solid var(--b);border-radius:var(--rd);padding:11px;margin-bottom:7px;cursor:pointer;transition:border-color .15s}
+.bm-item:hover{border-color:var(--p)}
+</style>
+</head>
+<body data-theme="dark">
+
+<div class="toast" id="toast"></div>
+
+<!-- BOTTOM NAV -->
+<nav class="bnav" id="bnav">
+  <button class="bnav-item on" id="nav-home" onclick="showTab('home')"><span class="ico">📚</span>Библиотека</button>
+  <button class="bnav-item" id="nav-bookmarks" onclick="showTab('bookmarks')"><span class="ico">🔖</span>Закладки</button>
+  <button class="bnav-item" id="nav-profile" onclick="showTab('profile')"><span class="ico">👤</span>Профиль</button>
+  <button class="bnav-item" id="nav-admin" onclick="showTab('admin')"><span class="ico">⚙️</span>Управление</button>
+</nav>
+
+<!-- ═══ HOME ═══ -->
+<div class="scr on" id="scr-home">
+  <div class="topbar">
+    <span class="tb-title">📖 Novel Vault</span>
+    <button class="tb-btn" onclick="openModal('srchModal')">🔍</button>
+    <button class="tb-btn" onclick="openModal('themeModal')">🎨</button>
+  </div>
+  <div class="tabs" id="homeTabs">
+    <button class="tab on" onclick="setFilter('all',this)">Все</button>
+    <button class="tab" onclick="setFilter('novel',this)">Новеллы</button>
+    <button class="tab" onclick="setFilter('ranobe',this)">Ранобе</button>
+    <button class="tab" onclick="setFilter('premium',this)">Premium</button>
+    <button class="tab" onclick="setFilter('free',this)">Бесплатно</button>
+  </div>
+  <div class="cnt" id="homeList"><div class="spin-wrap"><div class="spin"></div>Загрузка...</div></div>
+</div>
+
+<!-- ═══ TITLE DETAIL ═══ -->
+<div class="scr" id="scr-title">
+  <div class="topbar">
+    <button class="back-btn" onclick="showTab('home')">← Назад</button>
+    <span class="tb-title" id="dtName"></span>
+    <button class="tb-btn" id="bmBtn" onclick="toggleBM()">🔖</button>
+  </div>
+  <div class="cnt" id="dtContent"></div>
+</div>
+
+<!-- ═══ READER ═══ -->
+<div class="scr" id="scr-reader">
+  <div class="topbar">
+    <button class="back-btn" onclick="showScreen('title')">← К главам</button>
+    <span class="tb-title" id="rdTitle"></span>
+  </div>
+  <div class="rd-wrap" id="rdScroll">
+    <div class="rd-body" id="rdBody"></div>
+    <div style="padding:0 15px 30px">
+      <div class="divider"></div>
+      <div style="font-weight:700;margin-bottom:10px;color:var(--t2)">💬 Комментарии</div>
+      <div id="cmtList"></div>
+      <div class="cmt-box">
+        <textarea class="cmt-inp" id="cmtInp" placeholder="Ваш комментарий..." rows="2"></textarea>
+        <button class="send-btn" onclick="postComment()">Отправить</button>
+      </div>
+    </div>
+  </div>
+  <div class="rd-bar">
+    <button class="fnt-btn" onclick="chgFs(-1)">А−</button>
+    <button class="fnt-btn" onclick="chgFs(1)">А+</button>
+    <button class="nav-btn" onclick="prevCh()">← Пред.</button>
+    <button class="nav-btn" onclick="nextCh()">След. →</button>
+  </div>
+</div>
+
+<!-- ═══ BOOKMARKS ═══ -->
+<div class="scr" id="scr-bookmarks">
+  <div class="topbar"><span class="tb-title">🔖 Закладки</span></div>
+  <div class="cnt" id="bmList"></div>
+</div>
+
+<!-- ═══ PROFILE ═══ -->
+<div class="scr" id="scr-profile">
+  <div class="topbar"><span class="tb-title">👤 Профиль</span><button class="tb-btn" onclick="openModal('themeModal')">🎨</button></div>
+  <div class="cnt" id="prContent"></div>
+</div>
+
+<!-- ═══ ADMIN ═══ -->
+<div class="scr" id="scr-admin">
+  <div class="topbar"><span class="tb-title">⚙️ Управление</span></div>
+  <div class="tabs" id="adminTabs">
+    <button class="tab on" onclick="aTab('titles',this)">Тайтлы</button>
+    <button class="tab" onclick="aTab('chapters',this)">Главы</button>
+    <button class="tab" onclick="aTab('add',this)">+ Добавить</button>
+  </div>
+  <div class="cnt" id="adminContent"></div>
+</div>
+
+<!-- ═══ THEME MODAL ═══ -->
+<div class="overlay" id="themeModal" onclick="closeModal('themeModal')">
+  <div class="modal" onclick="sp(event)">
+    <div class="mhandle"></div>
+    <div class="mtitle">🎨 Тема оформления</div>
+    <div class="th-grid">
+      <div class="th-opt on" id="th-dark" onclick="setTheme('dark',this)">
+        <div class="th-prev" style="background:#0e0e1a;border:1px solid #333"></div>🌙 Тёмная
+      </div>
+      <div class="th-opt" id="th-light" onclick="setTheme('light',this)">
+        <div class="th-prev" style="background:#f4f2ff;border:1px solid #ccc"></div>☀️ Светлая
+      </div>
+      <div class="th-opt" id="th-sepia" onclick="setTheme('sepia',this)">
+        <div class="th-prev" style="background:#181208;border:1px solid #6a4a20"></div>📜 Сепия
+      </div>
+    </div>
+    <div class="fg">
+      <label class="flbl">Размер шрифта в ридере</label>
+      <input type="range" min="12" max="24" value="16" id="fsSlider" style="width:100%" oninput="setFsLive(this.value)">
+      <div style="font-size:12px;color:var(--t3);text-align:center;margin-top:3px" id="fsLabel">16px</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ CHAPTER MODAL ═══ -->
+<div class="overlay" id="chModal" onclick="closeModal('chModal')">
+  <div class="modal" onclick="sp(event)">
+    <div class="mhandle"></div>
+    <div class="mtitle" id="chModalT">Добавить главу</div>
+    <div id="chErr"></div>
+
+    <div style="display:flex;gap:8px" class="fg">
+      <div style="flex:2">
+        <label class="flbl">Название главы *</label>
+        <input class="finput" id="chName" placeholder="Название...">
+      </div>
+      <div style="flex:1">
+        <label class="flbl">Номер</label>
+        <input class="finput" type="number" id="chNum" placeholder="1">
+      </div>
+    </div>
+
+    <div class="fg">
+      <label class="flbl">Доступ</label>
+      <select class="fsel" id="chAccess">
+        <option value="free">✓ Бесплатно</option>
+        <option value="premium">★ Premium</option>
+      </select>
+    </div>
+
+    <div class="fg">
+      <label class="flbl">📝 Текст главы + 🖼 Иллюстрации</label>
+      <div class="re-toolbar">
+        <button class="retool" onclick="edCmd('bold')"><b>Ж</b></button>
+        <button class="retool" onclick="edCmd('italic')"><i>К</i></button>
+        <button class="retool" onclick="edCmd('underline')"><u>П</u></button>
+        <button class="retool" onclick="insHR()">── Разрыв</button>
+        <label class="retool" style="cursor:pointer">
+          🖼 Вставить фото
+          <input type="file" accept="image/*" multiple style="display:none" onchange="insFiles(event)">
+        </label>
+        <button class="retool" onclick="clearEd()">🗑 Очистить</button>
+      </div>
+      <div
+        class="rich-ed" id="richEd"
+        contenteditable="true"
+        placeholder="Пишите текст здесь...&#10;Картинки: Ctrl+V или кнопка выше или перетащите"
+        onpaste="handlePaste(event)"
+        ondragover="event.preventDefault()"
+        ondrop="handleDrop(event)"
+      ></div>
+      <div class="ed-hint">
+        💡 <b>Ctrl+V</b> — вставить скопированное изображение прямо в текст<br>
+        🖱 Перетащите картинку в редактор<br>
+        📱 Используйте кнопку "🖼 Вставить фото" на мобильном
+      </div>
+    </div>
+
+    <div style="display:flex;gap:8px;margin-top:4px">
+      <button class="btn btn-s btn-w" onclick="closeModal('chModal')">Отмена</button>
+      <button class="btn btn-p btn-w" id="chSaveBtn" onclick="saveChapter()">✅ Добавить</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SEARCH MODAL ═══ -->
+<div class="overlay" id="srchModal" onclick="closeModal('srchModal')">
+  <div class="modal" onclick="sp(event)">
+    <div class="mhandle"></div>
+    <input class="finput" id="srchInp" placeholder="🔍 Поиск тайтлов..." oninput="doSearch(this.value)" style="margin-bottom:11px">
+    <div id="srchRes"></div>
+  </div>
+</div>
+
+<script>
+/* ══ SUPABASE ══ */
+const SB = supabase.createClient(
+  'https://ztbwjenderihxibvndth.supabase.co',
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp0YndqZW5kZXJpaHhpYnZuZHRoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA0NzAzNDIsImV4cCI6MjA5NjA0NjM0Mn0.gL6rFwy8D6xZNxwxjsV2Ha_9tyS7edfRYtAAIY0zh3Q'
+);
+
+/* ══ STATE ══ */
+const S = {
+  user: null,
+  tg: window.Telegram?.WebApp || null,
+  titles: [],
+  chapters: {},
+  bm: {},
+  prog: {},
+  tid: null,   // current title id
+  cid: null,   // current chapter id
+  atid: null,  // admin selected title id
+  etid: null,  // edit title id
+  ecid: null,  // edit chapter id
+  filter: 'all',
+  atab: 'titles',
+  fs: 16,
+};
+
+/* ══ BOOT ══ */
+async function boot() {
+  if (S.tg) { S.tg.ready(); S.tg.expand(); }
+  const u = S.tg?.initDataUnsafe?.user;
+  S.user = u
+    ? { id: String(u.id), name: (u.first_name + (u.last_name ? ' '+u.last_name : '')).trim(), username: u.username||null, photo: u.photo_url||null }
+    : { id: 'dev', name: 'Разработчик', username: null, photo: null };
+
+  /* restore prefs */
+  const th = lget('nv_theme') || 'dark';
+  applyTh(th, false);
+  document.getElementById('th-' + th)?.classList.add('on');
+
+  const fsv = lget('nv_fs');
+  if (fsv) { S.fs = +fsv; document.getElementById('fsSlider').value = S.fs; document.getElementById('fsLabel').textContent = S.fs + 'px'; }
+
+  const bmd = lget('nv_bm_' + S.user.id); if (bmd) S.bm = JSON.parse(bmd);
+  const prd = lget('nv_pr_' + S.user.id); if (prd) S.prog = JSON.parse(prd);
+
+  await fetchTitles();
+  renderBM();
+  renderProfile();
+}
+
+/* ══ DB ══ */
+async function fetchTitles() {
+  document.getElementById('homeList').innerHTML = '<div class="spin-wrap"><div class="spin"></div>Загрузка...</div>';
+  try {
+    const { data, error } = await SB.from('titles').select('*').order('created_at', { ascending: false });
+    if (error) throw error;
+    S.titles = (data || []).map(toTitle);
+    renderHome();
+  } catch(e) {
+    document.getElementById('homeList').innerHTML = `<div class="errbanner">❌ Ошибка БД: ${x(e.message)}</div>`;
+  }
+}
+
+async function fetchChapters(tid) {
+  const { data, error } = await SB.from('chapters').select('*').eq('title_id', tid).order('num');
+  if (error) { toast('Ошибка загрузки глав'); return []; }
+  S.chapters[tid] = (data || []).map(toChapter);
+  return S.chapters[tid];
+}
+
+async function fetchComments(tid, cid) {
+  const { data } = await SB.from('comments').select('*').eq('title_id', tid).eq('chapter_id', cid).order('created_at');
+  return data || [];
+}
+
+function toTitle(r) {
+  return {
+    id: r.id, name: r.name, type: r.type || 'ranobe',
+    desc: r.description || '', cover: r.cover || '',
+    emoji: r.cover_emoji || '📖', tags: r.tags || [],
+    total: r.chapters_total || 0, premium: r.is_premium || false,
+    views: r.views || 0, created: r.created_at || Date.now()
+  };
+}
+function toChapter(r) {
+  return {
+    id: r.id, tid: r.title_id, num: r.num || 1,
+    title: r.title || '', access: r.access || 'free',
+    html: r.html_content || '', created: r.created_at || Date.now()
+  };
+}
+
+/* ══ SCREEN ══ */
+function showScreen(id) {
+  document.querySelectorAll('.scr').forEach(s => s.classList.remove('on'));
+  document.getElementById('scr-' + id).classList.add('on');
+  const main = ['home','bookmarks','profile','admin'];
+  document.getElementById('bnav').style.display = main.includes(id) ? 'flex' : 'none';
+  main.forEach(t => document.getElementById('nav-' + t)?.classList.toggle('on', t === id));
+}
+function showTab(t) {
+  if (t === 'home')      renderHome();
+  if (t === 'bookmarks') renderBM();
+  if (t === 'profile')   renderProfile();
+  if (t === 'admin')     renderAdmin();
+  showScreen(t);
+}
+
+/* ══ HOME ══ */
+function renderHome(f) {
+  if (f !== undefined) S.filter = f;
+  let list = [...S.titles];
+  if (S.filter === 'novel')   list = list.filter(t => t.type === 'novel');
+  if (S.filter === 'ranobe')  list = list.filter(t => t.type === 'ranobe');
+  if (S.filter === 'premium') list = list.filter(t => t.premium);
+  if (S.filter === 'free')    list = list.filter(t => !t.premium);
+
+  const el = document.getElementById('homeList');
+  if (!list.length) {
+    el.innerHTML = '<div class="empty"><div class="empty-ico">📭</div><div class="empty-h">Нет тайтлов</div><div>Добавьте тайтлы в разделе "Управление"</div></div>';
+    return;
+  }
+  el.innerHTML = list.map(t => {
+    const pr = S.prog[t.id];
+    const pct = t.total && pr ? Math.min(100, Math.round(pr.chapterNum / t.total * 100)) : 0;
+    const cov = t.cover
+      ? `<img src="${x(t.cover)}" onerror="this.style.display='none'">`
+      : x(t.emoji);
+    return `<div class="title-card" onclick="openTitle('${t.id}')">
+      <div class="cover">${cov}</div>
+      <div class="ti">
+        <div class="ti-name">${x(t.name)}</div>
+        <div class="ti-desc">${x(t.desc)}</div>
+        <div class="ti-meta">
+          <span class="badge">${t.type === 'ranobe' ? '🗡️ Ранобе' : '📜 Новелла'}</span>
+          ${t.premium ? '<span class="badge badge-p">★ Premium</span>' : '<span class="badge badge-f">✓ Бесплатно</span>'}
+          ${S.bm[t.id] ? '<span>🔖</span>' : ''}
+        </div>
+        ${pr ? `<div class="pbar"><div class="pfill" style="width:${pct}%"></div></div>
+        <div style="font-size:10px;color:var(--t3);margin-top:3px">Гл. ${pr.chapterNum} • ${pct}%</div>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function setFilter(f, btn) {
+  document.querySelectorAll('#homeTabs .tab').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  renderHome(f);
+}
+
+/* ══ TITLE DETAIL ══ */
+async function openTitle(id) {
+  S.tid = id;
+  const t = S.titles.find(x => x.id === id); if (!t) return;
+  document.getElementById('dtName').textContent = t.name;
+  document.getElementById('bmBtn').textContent = S.bm[id] ? '❤️' : '🔖';
+  document.getElementById('dtContent').innerHTML = '<div class="spin-wrap"><div class="spin"></div>Загрузка глав...</div>';
+  showScreen('title');
+
+  // increment views
+  SB.from('titles').update({ views: (t.views || 0) + 1 }).eq('id', id);
+  t.views = (t.views || 0) + 1;
+
+  const chs = await fetchChapters(id);
+  const pr = S.prog[id];
+  const pct = t.total && pr ? Math.min(100, Math.round(pr.chapterNum / t.total * 100)) : 0;
+  const cov = t.cover ? `<img src="${x(t.cover)}" style="width:100%;height:100%;object-fit:cover;border-radius:10px">` : x(t.emoji);
+
+  document.getElementById('dtContent').innerHTML = `
+    <div style="display:flex;gap:13px;margin-bottom:14px;align-items:flex-start">
+      <div class="cover" style="width:90px;height:126px;font-size:38px;flex-shrink:0">${cov}</div>
+      <div style="flex:1">
+        <div style="font-size:17px;font-weight:700;margin-bottom:5px">${x(t.name)}</div>
+        <div style="font-size:12px;color:var(--t2);margin-bottom:7px">${t.type === 'ranobe' ? '🗡️ Ранобе' : '📜 Новелла'} ${t.premium ? '• ★ Premium' : '• ✓ Бесплатно'}</div>
+        <div class="tags">${(t.tags || []).map(tg => `<span class="tag">${x(tg)}</span>`).join('')}</div>
+      </div>
+    </div>
+    <div style="font-size:13px;color:var(--t2);line-height:1.75;margin-bottom:14px">${x(t.desc)}</div>
+    <div class="stat-row">
+      <div class="scard"><div class="snum">${chs.length}</div><div class="slabel">Глав</div></div>
+      <div class="scard"><div class="snum">${t.views}</div><div class="slabel">Просмотров</div></div>
+      <div class="scard"><div class="snum">${pr ? pr.chapterNum : 0}</div><div class="slabel">Прочитано</div></div>
+    </div>
+    ${pr ? `<div style="margin-bottom:14px"><div class="pbar"><div class="pfill" style="width:${pct}%"></div></div>
+    <div style="font-size:11px;color:var(--t3);margin-top:3px">Прогресс: гл. ${pr.chapterNum} из ${t.total || '?'}</div></div>` : ''}
+    <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--t3);margin-bottom:9px">Главы (${chs.length})</div>
+    ${!chs.length
+      ? '<div class="empty"><div class="empty-ico">📄</div><div class="empty-h">Глав пока нет</div></div>'
+      : chs.map(ch => `
+        <div class="ch-row" onclick="openChapter('${id}','${ch.id}')">
+          <div>
+            <div class="ch-name">Глава ${ch.num}: ${x(ch.title)}</div>
+            <div class="ch-sub">${ch.access === 'free' ? '✓ Бесплатно' : '★ Premium'}${pr && pr.cid === ch.id ? ' · 📖 Читаете' : pr && pr.chapterNum >= ch.num ? ' · ✓ Прочитано' : ''}</div>
+          </div>
+          <span style="color:var(--t3);font-size:15px">${ch.access === 'premium' ? '🔒' : '›'}</span>
+        </div>`).join('')}
+  `;
+}
+
+function toggleBM() {
+  const id = S.tid; if (!id) return;
+  const t = S.titles.find(v => v.id === id);
+  if (S.bm[id]) {
+    delete S.bm[id];
+    document.getElementById('bmBtn').textContent = '🔖';
+    toast('Удалено из закладок');
+  } else {
+    S.bm[id] = { titleId: id, titleName: t?.name, addedAt: Date.now() };
+    document.getElementById('bmBtn').textContent = '❤️';
+    toast('Добавлено в закладки ❤️');
+  }
+  lset('nv_bm_' + S.user.id, JSON.stringify(S.bm));
+  renderBM();
+}
+
+/* ══ READER ══ */
+async function openChapter(tid, cid) {
+  const t = S.titles.find(v => v.id === tid); if (!t) return;
+  const chs = S.chapters[tid] || await fetchChapters(tid);
+  const ch = chs.find(v => v.id === cid); if (!ch) return;
+
+  S.tid = tid; S.cid = cid;
+  document.getElementById('rdTitle').textContent = `${t.name} — Гл. ${ch.num}`;
+
+  S.prog[tid] = { cid, chapterNum: ch.num, titleName: t.name, updatedAt: Date.now() };
+  lset('nv_pr_' + S.user.id, JSON.stringify(S.prog));
+
+  const body = document.getElementById('rdBody');
+  body.style.fontSize = S.fs + 'px';
+  body.innerHTML = ch.html || '<p style="color:var(--t3);text-align:center;padding:30px">Глава пустая</p>';
+  document.getElementById('rdScroll').scrollTop = 0;
+  showScreen('reader');
+  renderComments(tid, cid);
+}
+
+function chgFs(d) {
+  S.fs = Math.max(12, Math.min(24, S.fs + d));
+  document.getElementById('rdBody').style.fontSize = S.fs + 'px';
+  document.getElementById('fsSlider').value = S.fs;
+  document.getElementById('fsLabel').textContent = S.fs + 'px';
+  lset('nv_fs', S.fs);
+}
+function setFsLive(v) {
+  S.fs = +v;
+  document.getElementById('fsLabel').textContent = v + 'px';
+  document.getElementById('rdBody').style.fontSize = v + 'px';
+  lset('nv_fs', v);
+}
+
+function prevCh() {
+  const chs = (S.chapters[S.tid] || []).slice().sort((a, b) => a.num - b.num);
+  const i = chs.findIndex(v => v.id === S.cid);
+  if (i > 0) openChapter(S.tid, chs[i-1].id); else toast('Это первая глава');
+}
+function nextCh() {
+  const chs = (S.chapters[S.tid] || []).slice().sort((a, b) => a.num - b.num);
+  const i = chs.findIndex(v => v.id === S.cid);
+  if (i < chs.length - 1) openChapter(S.tid, chs[i+1].id); else toast('Это последняя глава');
+}
+
+/* ══ COMMENTS ══ */
+async function renderComments(tid, cid) {
+  const el = document.getElementById('cmtList');
+  el.innerHTML = '<div style="font-size:12px;color:var(--t3);text-align:center;padding:8px">Загрузка...</div>';
+  const list = await fetchComments(tid, cid);
+  if (!list.length) {
+    el.innerHTML = '<div style="font-size:12px;color:var(--t3);text-align:center;padding:10px">Комментариев пока нет — будьте первым!</div>';
+    return;
+  }
+  el.innerHTML = list.map(c => `
+    <div class="cmt">
+      <div class="cmt-u">${x(c.user_name || 'Аноним')}</div>
+      <div class="cmt-t">${x(c.body)}</div>
+      <div class="cmt-d">${fmtD(c.created_at)}</div>
+    </div>`).join('');
+}
+
+async function postComment() {
+  const txt = document.getElementById('cmtInp').value.trim();
+  if (!txt) return;
+  const btn = document.querySelector('.send-btn');
+  btn.disabled = true; btn.textContent = '...';
+  try {
+    const { error } = await SB.from('comments').insert({
+      title_id: S.tid, chapter_id: S.cid,
+      user_id: S.user.id, user_name: S.user.name,
+      body: txt, created_at: Date.now()
+    });
+    if (error) throw error;
+    document.getElementById('cmtInp').value = '';
+    await renderComments(S.tid, S.cid);
+    toast('Комментарий добавлен ✓');
+  } catch(e) { toast('Ошибка: ' + e.message); }
+  btn.disabled = false; btn.textContent = 'Отправить';
+}
+
+/* ══ BOOKMARKS ══ */
+function renderBM() {
+  const el = document.getElementById('bmList');
+  const list = Object.values(S.bm);
+  if (!list.length) {
+    el.innerHTML = '<div class="empty"><div class="empty-ico">🔖</div><div class="empty-h">Нет закладок</div><div>Откройте тайтл и нажмите 🔖</div></div>';
+    return;
+  }
+  el.innerHTML = list.map(bm => {
+    const pr = S.prog[bm.titleId];
+    return `<div class="bm-item" onclick="openTitle('${bm.titleId}')">
+      <div style="font-size:14px;font-weight:700">${x(bm.titleName)}</div>
+      ${pr ? `<div style="font-size:12px;color:var(--p);margin-top:3px">📖 Гл. ${pr.chapterNum} — продолжить →</div>` : ''}
+      <div style="font-size:10px;color:var(--t3);margin-top:2px">${fmtD(bm.addedAt)}</div>
+    </div>`;
+  }).join('');
+}
+
+/* ══ PROFILE ══ */
+function renderProfile() {
+  const u = S.user;
+  document.getElementById('prContent').innerHTML = `
+    <div style="text-align:center;padding:22px 16px">
+      <div class="pr-ava">${u.photo ? `<img src="${x(u.photo)}">` : (u.name||'?').charAt(0).toUpperCase()}</div>
+      <div style="font-size:18px;font-weight:700">${x(u.name)}</div>
+      <div style="font-size:12px;color:var(--t3);margin-top:3px">${u.username ? '@'+u.username : 'ID: '+u.id}</div>
+    </div>
+    <div class="stat-row">
+      <div class="scard"><div class="snum">${Object.keys(S.bm).length}</div><div class="slabel">Закладок</div></div>
+      <div class="scard"><div class="snum">${Object.keys(S.prog).length}</div><div class="slabel">Читаю</div></div>
+      <div class="scard"><div class="snum">${S.titles.length}</div><div class="slabel">Тайтлов</div></div>
+    </div>
+    <div class="section">
+      <div class="sec-t">Тема оформления</div>
+      <div class="th-grid">
+        <div class="th-opt" onclick="setTheme('dark')" style="cursor:pointer">
+          <div class="th-prev" style="background:#0e0e1a;border:1px solid #333"></div>🌙 Тёмная
+        </div>
+        <div class="th-opt" onclick="setTheme('light')" style="cursor:pointer">
+          <div class="th-prev" style="background:#f4f2ff;border:1px solid #ccc"></div>☀️ Светлая
+        </div>
+        <div class="th-opt" onclick="setTheme('sepia')" style="cursor:pointer">
+          <div class="th-prev" style="background:#181208;border:1px solid #6a4a20"></div>📜 Сепия
+        </div>
+      </div>
+    </div>`;
+}
+
+/* ══ ADMIN ══ */
+function renderAdmin(tab) {
+  if (tab) S.atab = tab;
+  if (S.atab === 'titles')   renderAdminTitles();
+  else if (S.atab === 'chapters') renderAdminChapters();
+  else renderAddTitle();
+}
+
+function aTab(tab, btn) {
+  document.querySelectorAll('#adminTabs .tab').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  if (tab === 'add') S.etid = null;
+  renderAdmin(tab);
+}
+
+/* — Titles list — */
+function renderAdminTitles() {
+  const el = document.getElementById('adminContent');
+  if (!S.titles.length) {
+    el.innerHTML = '<div class="empty"><div class="empty-ico">📚</div><div class="empty-h">Нет тайтлов</div><div>Нажмите "+ Добавить"</div></div>';
+    return;
+  }
+  el.innerHTML = `<div style="margin-bottom:9px;font-size:13px;color:var(--t3)">Всего: ${S.titles.length}</div>` +
+    S.titles.map(t => `
+    <div class="arow">
+      <div class="acov">${t.cover ? `<img src="${x(t.cover)}" onerror="this.style.display='none'">` : x(t.emoji)}</div>
+      <div class="ainfo">
+        <div class="aname">${x(t.name)}</div>
+        <div class="ameta">${(S.chapters[t.id]||[]).length} гл. · ${t.type}${t.premium?' · ★ Premium':''}</div>
+      </div>
+      <div class="abtns">
+        <button class="ico-btn" onclick="editTitle('${t.id}')" title="Редактировать">✏️</button>
+        <button class="ico-btn del" onclick="delTitle('${t.id}')" title="Удалить">🗑️</button>
+      </div>
+    </div>`).join('');
+}
+
+/* — Chapters list — */
+function renderAdminChapters() {
+  const el = document.getElementById('adminContent');
+  if (!S.titles.length) {
+    el.innerHTML = '<div class="empty"><div class="empty-ico">📄</div><div class="empty-h">Сначала создайте тайтл</div></div>';
+    return;
+  }
+  const sid = S.atid || S.titles[0].id;
+  S.atid = sid;
+  const chs = (S.chapters[sid] || []).slice().sort((a,b) => a.num - b.num);
+
+  el.innerHTML = `
+    <div class="fg">
+      <select class="fsel" onchange="S.atid=this.value;fetchChapters(this.value).then(()=>renderAdminChapters())">
+        ${S.titles.map(t => `<option value="${t.id}" ${t.id===sid?'selected':''}>${x(t.name)}</option>`).join('')}
+      </select>
+    </div>
+    <button class="btn btn-p btn-w" style="margin-bottom:11px" onclick="openChModal(S.atid, null)">+ Добавить главу</button>
+    ${!chs.length
+      ? '<div class="empty"><div class="empty-ico">📄</div><div class="empty-h">Нет глав</div></div>'
+      : chs.map(ch => `
+        <div class="arow">
+          <div class="ainfo">
+            <div class="aname">Гл. ${ch.num}: ${x(ch.title)}</div>
+            <div class="ameta">${ch.access==='free'?'✓ Бесплатно':'★ Premium'}</div>
+          </div>
+          <div class="abtns">
+            <button class="ico-btn" onclick="openChModal('${sid}','${ch.id}')" title="Редактировать">✏️</button>
+            <button class="ico-btn del" onclick="delChapter('${sid}','${ch.id}')" title="Удалить">🗑️</button>
+          </div>
+        </div>`).join('')}`;
+}
+
+/* — Add/Edit title form — */
+function renderAddTitle() {
+  const isEdit = !!S.etid;
+  const t = isEdit ? S.titles.find(v => v.id === S.etid) : null;
+  document.getElementById('adminContent').innerHTML = `
+    <div class="section">
+      <div class="sec-t">${isEdit ? '✏️ Редактировать тайтл' : '✨ Новый тайтл'}</div>
+      <div id="tMsg"></div>
+      <div class="fg">
+        <label class="flbl">Название *</label>
+        <input class="finput" id="tName" value="${x(t?.name||'')}" placeholder="Название произведения">
+      </div>
+      <div class="fg">
+        <label class="flbl">Описание</label>
+        <textarea class="finput ftarea" id="tDesc">${x(t?.desc||'')}</textarea>
+      </div>
+      <div style="display:flex;gap:8px" class="fg">
+        <div style="flex:1">
+          <label class="flbl">Тип</label>
+          <select class="fsel" id="tType">
+            <option value="ranobe" ${t?.type==='ranobe'?'selected':''}>🗡️ Ранобе</option>
+            <option value="novel" ${t?.type==='novel'?'selected':''}>📜 Новелла</option>
+          </select>
+        </div>
+        <div style="flex:1">
+          <label class="flbl">Всего глав</label>
+          <input class="finput" type="number" id="tTotal" value="${t?.total||''}" placeholder="100">
+        </div>
+      </div>
+      <div class="fg">
+        <label class="flbl">Теги (через запятую)</label>
+        <input class="finput" id="tTags" value="${x((t?.tags||[]).join(', '))}" placeholder="Боевик, Фэнтези, Приключения">
+      </div>
+      <div class="fg">
+        <div class="tgl-wrap">
+          <div class="tgl ${t?.premium?'on':''}" onclick="this.classList.toggle('on')" id="tPrem"></div>
+          <label class="flbl" style="margin:0">★ Premium контент</label>
+        </div>
+      </div>
+      <div class="fg">
+        <label class="flbl">📷 Обложка — URL изображения</label>
+        <input class="finput" id="tCover" value="${x(t?.cover||'')}" placeholder="https://i.imgur.com/..." style="margin-bottom:7px">
+        <label class="cov-drop" id="covDrop">
+          ${t?.cover
+            ? `<img src="${x(t.cover)}" onerror="this.style.opacity=0"><span style="position:relative;z-index:1;background:rgba(0,0,0,.5);padding:4px 8px;border-radius:6px">Заменить</span>`
+            : '<span style="font-size:28px">📷</span><span>Загрузить файл с устройства</span>'}
+          <input type="file" accept="image/*" onchange="handleCovFile(event)">
+        </label>
+        <label class="flbl" style="margin-top:7px">Эмодзи (если нет обложки)</label>
+        <input class="finput" id="tEmoji" value="${x(t?.emoji||'')}" placeholder="📖" style="max-width:72px;text-align:center;font-size:20px">
+      </div>
+    </div>
+    <div style="display:flex;gap:8px">
+      ${isEdit ? `<button class="btn btn-s" onclick="cancelEditTitle()">Отмена</button>` : ''}
+      <button class="btn btn-p btn-w" id="tSaveBtn" onclick="saveTitle()">
+        ${isEdit ? '💾 Сохранить' : '✅ Создать тайтл'}
+      </button>
+    </div>`;
+}
+
+function cancelEditTitle() {
+  S.etid = null;
+  renderAdmin('titles');
+  document.querySelectorAll('#adminTabs .tab').forEach((b,i) => b.classList.toggle('on', i===0));
+}
+
+function handleCovFile(e) {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = ev => {
+    document.getElementById('tCover').value = ev.target.result;
+    document.getElementById('covDrop').innerHTML =
+      `<img src="${ev.target.result}"><span style="position:relative;z-index:1;background:rgba(0,0,0,.5);padding:4px 8px;border-radius:6px">Заменить</span><input type="file" accept="image/*" onchange="handleCovFile(event)">`;
+    toast('Обложка загружена ✓');
+  };
+  r.readAsDataURL(f);
+}
+
+async function saveTitle() {
+  const name = document.getElementById('tName').value.trim();
+  if (!name) { document.getElementById('tMsg').innerHTML = '<div class="errbanner">⚠️ Введите название</div>'; return; }
+  const btn = document.getElementById('tSaveBtn');
+  btn.disabled = true; btn.textContent = 'Сохранение...';
+
+  const row = {
+    id: S.etid || 't' + Date.now(),
+    name,
+    type: document.getElementById('tType').value,
+    description: document.getElementById('tDesc').value.trim(),
+    tags: document.getElementById('tTags').value.split(',').map(s=>s.trim()).filter(Boolean),
+    chapters_total: parseInt(document.getElementById('tTotal').value) || 0,
+    is_premium: document.getElementById('tPrem').classList.contains('on'),
+    cover: document.getElementById('tCover').value.trim(),
+    cover_emoji: document.getElementById('tEmoji').value.trim() || '📖',
+    views: S.etid ? (S.titles.find(t=>t.id===S.etid)?.views || 0) : 0,
+    created_at: S.etid ? (S.titles.find(t=>t.id===S.etid)?.created || Date.now()) : Date.now(),
+  };
+
+  try {
+    const { error } = await SB.from('titles').upsert(row);
+    if (error) throw error;
+    const t = toTitle(row);
+    if (S.etid) {
+      const i = S.titles.findIndex(v => v.id === S.etid);
+      if (i !== -1) S.titles[i] = t;
+    } else {
+      S.titles.unshift(t);
+    }
+    S.etid = null;
+    renderHome();
+    renderAdmin('titles');
+    document.querySelectorAll('#adminTabs .tab').forEach((b,i) => b.classList.toggle('on', i===0));
+    toast('✓ Тайтл сохранён — виден всем пользователям!');
+  } catch(e) {
+    document.getElementById('tMsg').innerHTML = `<div class="errbanner">❌ Ошибка: ${x(e.message)}</div>`;
+  }
+  btn.disabled = false; btn.textContent = S.etid ? '💾 Сохранить' : '✅ Создать тайтл';
+}
+
+function editTitle(id) {
+  S.etid = id;
+  renderAdmin('add');
+  document.querySelectorAll('#adminTabs .tab').forEach((b,i) => b.classList.toggle('on', i===2));
+}
+
+async function delTitle(id) {
+  if (!confirm('Удалить тайтл и все его главы? Действие необратимо!')) return;
+  try {
+    const { error } = await SB.from('titles').delete().eq('id', id);
+    if (error) throw error;
+    S.titles = S.titles.filter(t => t.id !== id);
+    delete S.chapters[id];
+    renderHome();
+    renderAdminTitles();
+    toast('Тайтл удалён 🗑️');
+  } catch(e) { toast('Ошибка: ' + e.message); }
+}
+
+/* ══ CHAPTER MODAL ══ */
+function openChModal(tid, cid) {
+  S.atid = tid; S.ecid = cid;
+  document.getElementById('chErr').innerHTML = '';
+  const ch = cid ? (S.chapters[tid]||[]).find(v => v.id === cid) : null;
+
+  document.getElementById('chModalT').textContent = ch ? 'Редактировать главу' : 'Добавить главу';
+  document.getElementById('chName').value = ch?.title || '';
+  document.getElementById('chNum').value = ch?.num || ((S.chapters[tid]||[]).length + 1);
+  document.getElementById('chAccess').value = ch?.access || 'free';
+  document.getElementById('chSaveBtn').textContent = ch ? '💾 Сохранить' : '✅ Добавить';
+
+  const ed = document.getElementById('richEd');
+  ed.innerHTML = ch?.html || '';
+  openModal('chModal');
+  setTimeout(() => ed.focus(), 350);
+}
+
+/* ── RICH EDITOR LOGIC ── */
+function handlePaste(ev) {
+  const items = ev.clipboardData?.items;
+  if (!items) return;
+  for (const item of items) {
+    if (item.type.startsWith('image/')) {
+      ev.preventDefault();
+      insertBlob(item.getAsFile());
+      return;
+    }
+  }
+  /* for text paste: let browser handle it natively */
+}
+
+function handleDrop(ev) {
+  ev.preventDefault();
+  const files = ev.dataTransfer?.files;
+  if (files) Array.from(files).forEach(f => { if (f.type.startsWith('image/')) insertBlob(f); });
+}
+
+function insertBlob(blob) {
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const ed = document.getElementById('richEd');
+    ed.focus();
+    const img = document.createElement('img');
+    img.src = ev.target.result;
+    img.style.cssText = 'max-width:100%;border-radius:8px;display:block;margin:10px auto;';
+    const sel = window.getSelection();
+    if (sel && sel.rangeCount && ed.contains(sel.anchorNode)) {
+      const range = sel.getRangeAt(0);
+      range.deleteContents();
+      range.insertNode(img);
+      // move cursor after image
+      const after = document.createElement('p');
+      after.innerHTML = '<br>';
+      img.after(after);
+      const newRange = document.createRange();
+      newRange.setStart(after, 0);
+      newRange.collapse(true);
+      sel.removeAllRanges();
+      sel.addRange(newRange);
+    } else {
+      ed.appendChild(img);
+    }
+    toast('🖼 Изображение вставлено!');
+  };
+  reader.readAsDataURL(blob);
+}
+
+function insFiles(ev) {
+  Array.from(ev.target.files).forEach(f => insertBlob(f));
+  ev.target.value = '';
+}
+
+function edCmd(cmd) {
+  document.getElementById('richEd').focus();
+  document.execCommand(cmd);
+}
+
+function insHR() {
+  document.getElementById('richEd').focus();
+  document.execCommand('insertHTML', false, '<hr style="border:none;border-top:1px solid rgba(255,255,255,0.1);margin:16px 0"><p><br></p>');
+}
+
+function clearEd() {
+  if (confirm('Очистить весь текст и изображения?')) {
+    document.getElementById('richEd').innerHTML = '';
+  }
+}
+
+async function saveChapter() {
+  const title = document.getElementById('chName').value.trim();
+  if (!title) { document.getElementById('chErr').innerHTML = '<div class="errbanner">⚠️ Введите название главы</div>'; return; }
+  const btn = document.getElementById('chSaveBtn');
+  btn.disabled = true; btn.textContent = 'Сохранение...';
+
+  const ed = document.getElementById('richEd');
+  const htmlContent = ed.innerHTML;
+
+  const row = {
+    id: S.ecid || 'c' + Date.now(),
+    title_id: S.atid,
+    num: parseInt(document.getElementById('chNum').value) || 1,
+    title,
+    access: document.getElementById('chAccess').value,
+    html_content: htmlContent,
+    created_at: S.ecid
+      ? ((S.chapters[S.atid]||[]).find(v=>v.id===S.ecid)?.created || Date.now())
+      : Date.now(),
+  };
+
+  try {
+    const { error } = await SB.from('chapters').upsert(row);
+    if (error) throw error;
+    if (!S.chapters[S.atid]) S.chapters[S.atid] = [];
+    const ch = toChapter(row);
+    if (S.ecid) {
+      const i = S.chapters[S.atid].findIndex(v => v.id === S.ecid);
+      if (i !== -1) S.chapters[S.atid][i] = ch; else S.chapters[S.atid].push(ch);
+    } else {
+      S.chapters[S.atid].push(ch);
+    }
+    closeModal('chModal');
+    renderAdmin('chapters');
+    toast('✓ Глава сохранена — видна всем читателям!');
+  } catch(e) {
+    document.getElementById('chErr').innerHTML = `<div class="errbanner">❌ Ошибка: ${x(e.message)}</div>`;
+  }
+  btn.disabled = false;
+  btn.textContent = S.ecid ? '💾 Сохранить' : '✅ Добавить';
+}
+
+async function delChapter(tid, cid) {
+  if (!confirm('Удалить эту главу?')) return;
+  try {
+    const { error } = await SB.from('chapters').delete().eq('id', cid);
+    if (error) throw error;
+    if (S.chapters[tid]) S.chapters[tid] = S.chapters[tid].filter(v => v.id !== cid);
+    renderAdmin('chapters');
+    toast('Глава удалена 🗑️');
+  } catch(e) { toast('Ошибка: ' + e.message); }
+}
+
+/* ══ THEME ══ */
+function applyTh(t, save = true) {
+  document.body.setAttribute('data-theme', t);
+  if (save) lset('nv_theme', t);
+}
+function setTheme(t, el) {
+  applyTh(t);
+  document.querySelectorAll('.th-opt').forEach(o => o.classList.remove('on'));
+  if (el) el.classList.add('on');
+  else document.getElementById('th-' + t)?.classList.add('on');
+  toast({ dark:'🌙 Тёмная тема', light:'☀️ Светлая тема', sepia:'📜 Сепия тема' }[t] || '');
+}
+
+/* ══ SEARCH ══ */
+function doSearch(q) {
+  const el = document.getElementById('srchRes');
+  if (!q.trim()) { el.innerHTML = ''; return; }
+  const res = S.titles.filter(t =>
+    t.name.toLowerCase().includes(q.toLowerCase()) ||
+    t.desc.toLowerCase().includes(q.toLowerCase())
+  );
+  if (!res.length) {
+    el.innerHTML = '<div style="text-align:center;color:var(--t3);padding:18px">Ничего не найдено</div>';
+    return;
+  }
+  el.innerHTML = res.map(t => `
+    <div class="title-card" onclick="closeModal('srchModal');openTitle('${t.id}')">
+      <div class="cover" style="width:48px;height:67px;font-size:20px">
+        ${t.cover ? `<img src="${x(t.cover)}" onerror="this.style.display='none'">` : x(t.emoji)}
+      </div>
+      <div class="ti">
+        <div class="ti-name" style="font-size:14px">${x(t.name)}</div>
+        <div class="ti-desc">${x(t.desc)}</div>
+      </div>
+    </div>`).join('');
+}
+
+/* ══ UTILS ══ */
+function openModal(id) { document.getElementById(id).classList.add('on'); }
+function closeModal(id) { document.getElementById(id).classList.remove('on'); }
+function sp(ev) { ev.stopPropagation(); }
+function x(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function lget(k) { try { return localStorage.getItem(k); } catch(e) { return null; } }
+function lset(k, v) { try { localStorage.setItem(k, v); } catch(e) {} }
+function fmtD(ts) {
+  if (!ts) return '';
+  return new Date(ts).toLocaleDateString('ru-RU', { day:'numeric', month:'short', year:'numeric' });
+}
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('on');
+  setTimeout(() => t.classList.remove('on'), 2800);
+}
+
+boot().catch(console.error);
+</script>
+</body>
+</html>
